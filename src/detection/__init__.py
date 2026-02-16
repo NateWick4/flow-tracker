@@ -1,0 +1,1 @@
+"""Intensity change detection."""
