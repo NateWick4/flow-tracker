@@ -1,0 +1,118 @@
+---
+alwaysApply: true
+---
+## Definitions
+- **Intensity Change**: significant pixel-wise brightness change relative to a baseline frame, rolling baseline, or background model.
+- **ROI**: region(s) containing winglets and relevant flow structures; can be fixed (preferred) or optionally auto-located.
+- **Winglets**: two key indicator regions (halfway + top). Provide separate metrics for each.
+
+---
+
+## Milestones (implement in this order)
+### M1 — Video I/O + Frame Sampling
+- Implement `src/io/video_reader.py`:
+  - read frames sequentially
+  - optional downsample FPS
+  - optional resize (keep aspect ratio)
+- Provide a CLI entry point `src/cli.py`:
+  - `python -m src.cli --input data/raw --output outputs --fps 15`
+
+### M2 — Stabilization / Alignment (if needed)
+- If camera or plate moves slightly, implement `src/preprocessing/stabilize.py`:
+  - feature-based stabilization (ORB + RANSAC homography) OR
+  - template-based alignment if plate is consistent
+- Add a flag `--stabilize` to enable/disable.
+
+### M3 — ROI Selection
+- Implement `src/preprocessing/roi.py`:
+  - Start with manual ROI config in a JSON/YAML file:
+    - global plate ROI
+    - winglet_mid ROI
+    - winglet_top ROI
+  - Provide an interactive helper mode that lets the user draw ROIs on a frame and saves config.
+
+### M4 — Intensity Change Detection Core
+- Implement `src/detection/intensity_change.py` with at least 2 approaches:
+  1) **Frame differencing** vs baseline:
+     - baseline = first N frames median
+     - change = |frame - baseline|
+     - threshold using adaptive method (Otsu) OR percentile-based threshold
+  2) **Running background model**:
+     - running average / MOG2 (OpenCV) if appropriate
+- Apply light denoising:
+  - Gaussian blur or median blur
+  - morphological open/close on mask
+- Ensure output supports:
+  - float heatmap (change magnitude)
+  - binary mask (thresholded)
+
+### M5 — Metrics
+For each ROI (global, winglet_mid, winglet_top), compute per frame and/or per time-window:
+- mean change magnitude
+- % pixels above threshold
+- largest connected component area (optional)
+- centroid movement (optional)
+
+Write to `outputs/metrics/<video_name>.csv` and a summarized JSON.
+
+### M6 — Visualization
+Implement `src/viz/overlays.py`:
+- overlay heatmap/mask onto original frame
+- draw ROI rectangles + labels
+- save overlay video to `outputs/overlays/<video_name>_overlay.mp4`
+- save a few key frames as PNG
+
+---
+
+## Coding Standards
+- Each module should have:
+  - type hints
+  - docstrings describing inputs/outputs
+  - small pure functions (testable)
+- Avoid "script-only" code; put logic in `src/` and call from CLI.
+- Add tests for core functions (mask thresholding, metric computations) in `tests/`.
+
+---
+
+## Required Questions Cursor Should Ask When Needed
+If any of these are unclear, Cursor should prompt the user:
+1) Is the camera fixed or does the plate drift (need stabilization)?
+2) Are winglet ROIs fixed positions across videos?
+3) Do we measure change relative to:
+   - a fixed baseline (first frames), or
+   - a rolling baseline, or
+   - a background subtraction model?
+4) Output preferences:
+   - per-frame mask video only, or also CSV summary?
+5) Threshold expectation:
+   - stable lighting (simple threshold ok) or variable lighting (need normalization)?
+
+---
+
+## Handling Real-World Noise
+- If lighting flicker exists:
+  - normalize frames by ROI mean/median intensity
+  - consider CLAHE on grayscale
+- If flags move but we only care about winglets:
+  - weight metrics heavily to winglet ROIs
+  - optionally ignore known “non-winglet” regions via exclusion masks
+
+---
+
+## Deliverables Checklist
+A run should produce:
+- `outputs/overlays/<name>_overlay.mp4`
+- `outputs/masks/<name>_mask.mp4` (or `.npz` per frame)
+- `outputs/metrics/<name>.csv`
+- `outputs/metrics/<name>_summary.json`
+- copy of ROI config used for reproducibility
+
+---
+
+## Definition of Done
+The pipeline is “done” when:
+- It runs on a folder of videos with one command.
+- Winglet_mid and winglet_top metrics are stable and reproducible across runs.
+- Overlay videos clearly show detected change regions aligned with perceived flow indicators.---
+alwaysApply: true
+---

@@ -1,0 +1,20 @@
+{
+  "plate": {
+    "mean_change_mean": 2.290492593726782,
+    "mean_change_std": 1.233232510827844,
+    "pct_above_mean": 5.004273846372789,
+    "pct_above_std": 5.108056151325056
+  },
+  "winglet_mid": {
+    "mean_change_mean": 1.2912595095998616,
+    "mean_change_std": 1.3515429215664914,
+    "pct_above_mean": 1.170695912050379,
+    "pct_above_std": 5.911684347122158
+  },
+  "winglet_top": {
+    "mean_change_mean": 1.2912595095998616,
+    "mean_change_std": 1.3515429215664914,
+    "pct_above_mean": 1.170695912050379,
+    "pct_above_std": 5.911684347122158
+  }
+}
